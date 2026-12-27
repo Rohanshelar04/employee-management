@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Employees</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 12px}
+input,button{padding:8px;margin:4px 0}
+table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ccc;padding:8px;text-align:left}
+</style>
+</head>
+<body>
+<h1>Employees</h1>
+<form id="form">
+  <input name="name" placeholder="Name" required>
+  <input name="email" type="email" placeholder="Email" required>
+  <input name="department" placeholder="Department" required>
+  <input name="salary" type="number" min="1" placeholder="Salary" required>
+  <button>Add employee</button>
+</form>
+<p id="message" role="alert"></p>
+<input id="search" placeholder="Search by name">
+<table><thead><tr><th>Name</th><th>Email</th><th>Department</th><th>Salary</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+<script>
+const api = '/api/employees';
+async function load() {
+  const res = await fetch(api + '?size=50&sort=name&name=' + encodeURIComponent(search.value));
+  const page = await res.json();
+  rows.replaceChildren(...page.content.map(e => {
+    const tr = document.createElement('tr');
+    [e.name, e.email, e.department, e.salary].forEach(v => tr.insertCell().textContent = v);
+    const b = document.createElement('button');
+    b.textContent = 'Delete';
+    b.onclick = async () => { await fetch(api + '/' + e.id, {method: 'DELETE'}); load(); };
+    tr.insertCell().append(b);
+    return tr;
+  }));
+}
+form.onsubmit = async ev => {
+  ev.preventDefault();
+  const res = await fetch(api, {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(Object.fromEntries(new FormData(form)))});
+  message.textContent = res.ok ? '' : (await res.json()).error;
+  if (res.ok) form.reset();
+  load();
+};
+search.oninput = load;
+load();
+</script>
+</body>
+</html>
